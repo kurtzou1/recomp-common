@@ -8420,6 +8420,22 @@ bool App::capture(const SDL_Event& event) {
         nav_hold_ = true;
         return true;
     }
+    // The left stick pushed (an arcade stick's lever, read as it): the direction waited for is moved by it already, said
+    // so and left as it was; any other push is no input to take, said so, and the action still waits (bindings.h)
+    if (capture_gamepad_ && event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+        const int answer = recomp::LeftStickAnswer(event.gaxis, bind_table(), capture_action_);
+        if (answer > 0) {
+            bind_note_ = std::string(Tr("The left stick moves this direction already: nothing to set.")) + " " +
+                         Tr("To make a lever the d-pad, use Set up buttons above.");
+            capture_action_ = -1;
+            nav_hold_ = true;
+            return true;
+        }
+        if (answer < 0) {
+            bind_note_ = Tr("The left stick always works as the directions and can't be given to an action: press a button.");
+            return true;
+        }
+    }
     if (capture_gamepad_ && event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && event.gaxis.value > recomp::kTriggerPressed &&
         (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
         bind(bind_player_, true, capture_action_, SDL_SCANCODE_UNKNOWN, {-1, event.gaxis.axis});
@@ -8738,6 +8754,7 @@ void App::controllers_page(float width) {
                         if (ui::key_chip(gamepad ? "##pad" : "##key", label.c_str(), waiting, kChip, rect)) {
                             capture_action_ = action;
                             capture_gamepad_ = gamepad != 0;
+                            bind_note_.clear();
                         }
                     }
                 });
@@ -8745,6 +8762,10 @@ void App::controllers_page(float width) {
             }
             buttons.end();
             ui::gap(8);
+            if (!bind_note_.empty()) {
+                ui::text(bind_note_.c_str(), Font::Regular, ui::size::kDetail, p.text, width);
+                ui::gap(8);
+            }
             ui::text(kKeys ? "While a button waits: Esc leaves it as it was, Backspace leaves it with nothing. Giving a key or a button that is in use "
                              "swaps the two. Clear keyboard leaves every key of this player's Not set. A gamepad's left stick always works as the "
                              "directions."

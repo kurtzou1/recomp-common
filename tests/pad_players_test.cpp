@@ -109,5 +109,32 @@ int main() {
         CHECK(!press.Step(true));
     }
 
+    // (the left stick pushed while an action waits for a gamepad input: an arcade stick's lever read as it)
+    {
+        static const BindAction actions[] = {{"up", "Up", {}, {}}, {"down", "Down", {}, {}}, {"left", "Left", {}, {}},
+                                             {"right", "Right", {}, {}}, {"lp", "Light punch", {}, {}}};
+        const BindTable table{actions, 5, 2};
+        auto push = [](SDL_GamepadAxis axis, int value) {
+            SDL_GamepadAxisEvent e{};
+            e.axis = static_cast<Uint8>(axis);
+            e.value = static_cast<Sint16>(value);
+            return e;
+        };
+        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTY, -32768)), "up"));
+        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTY, 32767)), "down"));
+        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTX, -32768)), "left"));
+        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTX, 32767)), "right"));
+        CHECK(!LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTX, 9000)));        // (not far)
+        CHECK(!LeftStickDirection(push(SDL_GAMEPAD_AXIS_RIGHTY, -32768)));     // (another stick)
+        CHECK(!LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767))); // (a trigger)
+        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTY, -32768), table, 0) == 1);  // (Up waits, pushed up)
+        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTX, 32767), table, 3) == 1);   // (Right, right)
+        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTX, 32767), table, 0) == -1);  // (Up waits, pushed right)
+        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTY, 32767), table, 4) == -1);  // (a button waits)
+        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTY, 100), table, 0) == 0);     // (resting)
+        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_RIGHTX, 32767), table, 3) == 0);  // (the right stick)
+        CHECK(!DirectionAction(table, 4) && !DirectionAction(table, -1) && !DirectionAction(table, 5));
+    }
+
     return failures == 0 ? 0 : 1;
 }

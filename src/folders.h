@@ -87,6 +87,14 @@ inline std::filesystem::path NoEndSlash(const std::filesystem::path &folder) {
 constexpr const char *kEarlierFolder = "earlier";
 
 namespace detail {
+    // (UTF-8 text as a path, in C++17 and in C++20, which has u8path no more)
+    inline std::filesystem::path Utf8Path(const std::string &text) {
+#ifdef __cpp_char8_t
+        return std::filesystem::path(std::u8string(text.begin(), text.end()));
+#else
+        return std::filesystem::u8path(text);
+#endif
+    }
     // What is in `from` put into `to`, but nothing over what is there: that stays in `from`
     inline void MoveMissing(const std::filesystem::path &from, const std::filesystem::path &to) {
         namespace fs = std::filesystem;
@@ -117,7 +125,7 @@ namespace detail {
 // have, the one not used is kept in `earlier/` in the game's folder.
 inline std::filesystem::path CollectionGameFolder(const std::filesystem::path &collection_folder, const std::string &name) {
     namespace fs = std::filesystem;
-    const fs::path collection = NoEndSlash(collection_folder), leaf = fs::u8path(FolderName(name));
+    const fs::path collection = NoEndSlash(collection_folder), leaf = detail::Utf8Path(FolderName(name));
     const fs::path folder = collection / "Games" / leaf, before = collection.parent_path() / leaf;
     std::error_code error;
     if (before == collection || !fs::is_directory(before, error)) {
@@ -133,7 +141,7 @@ inline std::filesystem::path CollectionGameFolder(const std::filesystem::path &c
     }
     if (!fs::exists(folder / "saves", error) && !fs::exists(folder / "logs", error)) {
         // (only set up: the two change places, so that what stays is the earlier one's)
-        const fs::path aside = collection / "Games" / fs::u8path(FolderName(name) + ".new");
+        const fs::path aside = collection / "Games" / detail::Utf8Path(FolderName(name) + ".new");
         fs::rename(folder, aside, error);
         if (error) {
             return folder;

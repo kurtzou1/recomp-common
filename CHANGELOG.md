@@ -5,6 +5,11 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Sliders** (`MenuFeature::slider`, settings.h's `kFeatureSlider`): a feature that is a choice may be drawn as a slider,
+  in the menu (a track filled up to its knob, the value before it; a click on the track puts the knob there) and on the
+  launcher's Features page (dragged, or moved with Left and Right, which then stay on it rather than going to the
+  sidebar). Its first choice, the usual one, is at the right end, so a Volume whose usual setting is 100% can be one.
+  Left goes on to the later choices and Right back, stopping at the ends; Confirm leaves it as it is.
 - **Launcher: a settings file it may not look at no longer ends it as it starts** (`launcher/src/app.cpp`): on Android, the
   files an app removed before left behind belong to that app, and asking whether one exists threw.
 - Added Korean to the launcher and in-game menu, including Hangul in both menu layouts.

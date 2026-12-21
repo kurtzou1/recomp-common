@@ -382,6 +382,32 @@ int main() {
     }
 
     {
+        // A slider: its first choice at the right end; Left goes on to the later choices and Right back, stopping at the
+        // ends (not around), and Confirm leaves it as it is
+        MenuConfig c;
+        c.groups = {{{MenuRow::Pages}, {MenuRow::Resume}}};
+        c.features = {{"Sound", "Volume", "How loud the game is.", {"100%", "50%", "0%"}, false, true}};
+        c.value = [](size_t feature) { return g_values[feature]; };
+        c.setValue = [](size_t feature, int value) { g_values[feature] = value; };
+        Menu menu;
+        menu.Configure(c);
+        menu.Open();
+        Press(menu, {kMenuConfirm}); // (into Sound: Volume, Back)
+        Press(menu, {kMenuRight});
+        CHECK(g_values[0] == 0);
+        Press(menu, {kMenuLeft});
+        CHECK(g_values[0] == 1);
+        Press(menu, {kMenuLeft, kMenuLeft});
+        CHECK(g_values[0] == 2);
+        Press(menu, {kMenuConfirm});
+        CHECK(g_values[0] == 2);
+        Press(menu, {kMenuRight});
+        CHECK(g_values[0] == 1);
+        CHECK(menu.Step(0, 1) == "Volume: 100%" && menu.Step(0, -1) == "Volume: 50%");
+        g_values.clear();
+    }
+
+    {
         // The mouse: over a row chooses it, a click does what Confirm does there, the right button is Back, the wheel
         // Up and Down; away from the rows nothing (in the pixels of the picture last drawn over)
         Menu mouse;

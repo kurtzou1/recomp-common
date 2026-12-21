@@ -171,7 +171,7 @@ std::filesystem::path system_folder(const char* game_name) {
     char* path = SDL_GetPrefPath("", name.c_str());
     std::filesystem::path folder = path ? std::filesystem::u8path(path) : base_path() / recomp::kPortableFolder / std::filesystem::u8path(name);
     SDL_free(path);
-    return folder;
+    return recomp::NoEndSlash(folder);
 }
 
 // The player's folder for a game (or a collection): named by it, in user/ beside the launcher in portable mode
@@ -272,21 +272,9 @@ struct Target {
     bool full_screen = false;  // (the game full screen, its Display switch as it is: the Start up card's game)
 };
 
-// A collection's game's folder: inside the collection's own (<collection>/Games/<name>), so the system's folder holds
-// one folder for the whole collection and not one for each of its games. Nothing makes it until the game is played or
-// set up. A game's folder beside the collection's, where the launchers before this kept it (and a game that had a
-// launcher of its own kept its things), is moved in, once; if it can't be, it is used where it is.
+// A collection's game's folder, inside the collection's own (folders.h; one from before it was is moved in, once)
 std::filesystem::path collection_game_folder(const std::string& name) {
-    const std::filesystem::path collection = player_folder(LAUNCHER_GAME_NAME, LAUNCHER_HOME_ENV);
-    const std::filesystem::path leaf = std::filesystem::u8path(recomp::FolderName(name));
-    const std::filesystem::path folder = collection / "Games" / leaf, before = collection.parent_path() / leaf;
-    std::error_code error;
-    if (std::filesystem::exists(folder, error) || before == collection || !std::filesystem::is_directory(before, error)) {
-        return folder;
-    }
-    std::filesystem::create_directories(folder.parent_path(), error);
-    std::filesystem::rename(before, folder, error);
-    return error ? before : folder;
+    return recomp::CollectionGameFolder(player_folder(LAUNCHER_GAME_NAME, LAUNCHER_HOME_ENV), name);
 }
 
 std::vector<Target> targets() {

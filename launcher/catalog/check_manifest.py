@@ -20,7 +20,7 @@ KEYS = {
     "publisher": list, "board": str, "genre": str, "subgenre": list, "players": dict, "orientation": str,
     "controls": dict, "status": str, "features": list, "version_of": str, "mod_of": str,
 }
-REQUIRED = ["schema", "id", "title", "released", "developer", "board", "genre", "players", "orientation", "status"]
+REQUIRED = ["schema", "id", "title", "developer", "board", "genre", "players", "orientation", "status"]
 PLAYERS = {"max": int, "simultaneous": bool, "coop": bool, "versus": bool}
 CONTROLS = {"stick": str, "buttons": int}
 STICKS = {"8-way", "4-way", "2-way", "none"}

@@ -6,6 +6,7 @@
 
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -86,6 +87,53 @@ int main() {
         fs::create_directory_symlink(roms, roms / "CPS1" / "back");  // (a link back up: not listed again)
         CHECK(recomp::FoldersWithin(roms).size() == want.size());
 #endif
+    }
+
+    // A collection's games' folders, and the ones from before they were in the collection's
+    {
+        const fs::path all = root / "Support", mine = all / "Collection";
+        const auto put = [](const fs::path &file, const char *text) {
+            fs::create_directories(file.parent_path());
+            std::ofstream(file) << text;
+        };
+        const auto text = [](const fs::path &file) {
+            std::ifstream in(file);
+            return std::string(std::istreambuf_iterator<char>(in), {});
+        };
+        const std::string slash = mine.string() + "/";  // (as SDL_GetPrefPath gives it)
+        fs::create_directories(mine);
+        CHECK(recomp::NoEndSlash(slash) == mine && recomp::NoEndSlash(mine) == mine && recomp::NoEndSlash("/") == "/");
+        CHECK(recomp::CollectionGameFolder(slash, "None") == mine / "Games" / "None" && !fs::exists(mine / "Games"));
+        CHECK(recomp::CollectionGameFolder(slash, "Collection") == mine / "Games" / "Collection" && fs::exists(mine));
+        // (moved in whole)
+        put(all / "Old" / "settings.ini", "old");
+        put(all / "Old" / "saves" / "state1.bin", "one");
+        CHECK(recomp::CollectionGameFolder(slash, "Old") == mine / "Games" / "Old");
+        CHECK(!fs::exists(all / "Old") && text(mine / "Games" / "Old" / "saves" / "state1.bin") == "one");
+        // (only set up since: the earlier one's settings back, the new ones kept aside)
+        put(all / "Set" / "settings.ini", "old");
+        put(all / "Set" / "saves" / "sram.bin", "records");
+        put(mine / "Games" / "Set" / "settings.ini", "new");
+        for (int twice = 0; twice < 2; twice++) {
+            CHECK(recomp::CollectionGameFolder(slash, "Set") == mine / "Games" / "Set" && !fs::exists(all / "Set"));
+            CHECK(text(mine / "Games" / "Set" / "settings.ini") == "old" && text(mine / "Games" / "Set" / "saves" / "sram.bin") == "records");
+            CHECK(text(mine / "Games" / "Set" / "earlier" / "settings.ini") == "new" && !fs::exists(mine / "Games" / "Set.new"));
+        }
+        // (played since: what it has stays, what it has not got comes)
+        put(all / "Both" / "settings.ini", "old");
+        put(all / "Both" / "saves" / "sram.bin", "old");
+        put(all / "Both" / "saves" / "state1.bin", "one");
+        put(all / "Both" / "saves" / "videos" / "a.mp4", "a");
+        put(mine / "Games" / "Both" / "settings.ini", "new");
+        put(mine / "Games" / "Both" / "saves" / "sram.bin", "new");
+        put(mine / "Games" / "Both" / "saves" / "videos" / "b.mp4", "b");
+        const fs::path both = mine / "Games" / "Both";
+        CHECK(recomp::CollectionGameFolder(slash, "Both") == both && !fs::exists(all / "Both"));
+        CHECK(text(both / "settings.ini") == "new" && text(both / "saves" / "sram.bin") == "new");
+        CHECK(text(both / "saves" / "state1.bin") == "one" && text(both / "saves" / "videos" / "a.mp4") == "a" &&
+              text(both / "saves" / "videos" / "b.mp4") == "b");
+        CHECK(text(both / "earlier" / "settings.ini") == "old" && text(both / "earlier" / "saves" / "sram.bin") == "old");
+        CHECK(!fs::exists(both / "earlier" / "saves" / "state1.bin") && !fs::exists(both / "earlier" / "saves" / "videos"));
     }
 
     fs::remove_all(root);

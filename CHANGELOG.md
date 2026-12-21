@@ -5,6 +5,12 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Launcher: a collection's games have their earlier saves and settings back** (`src/folders.h` `CollectionGameFolder`,
+  `launcher/src/app.cpp`): since the games' folders are kept in the collection's own (bbad448), the ones from before were
+  looked for in the wrong place (SDL_GetPrefPath's path ends in a slash) and never moved in, so every game began anew.
+  They are moved in now, and where the game has a new folder already the two are made one, nothing written over: a game
+  not played since has its earlier settings back, a played one keeps its own and gets the saves it has not got. Of a
+  file both have, the other is kept in `earlier/` in the game's folder.
 - **Sliders** (`MenuFeature::slider`, settings.h's `kFeatureSlider`): a feature that is a choice may be drawn as a slider,
   in the menu (a track filled up to its knob, the value before it; a click on the track puts the knob there) and on the
   launcher's Features page (dragged, or moved with Left and Right, which then stay on it rather than going to the

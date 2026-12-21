@@ -37,6 +37,7 @@ test: $(B)/menu_test $(B)/menu_tabs_test $(B)/i18n_test $(B)/c_test $(B)/setting
 	@$(B)/idle_cursor_test
 	@$(B)/state_slots_test
 	@$(B)/archive_test tests/archives
+	@launcher/catalog/test.sh
 	@if pkg-config --exists sdl3 2> /dev/null; then $(MAKE) -s $(B)/menu_sdl_test && $(B)/menu_sdl_test; else echo "menu_sdl_test: skipped (no SDL 3)"; fi
 	@if pkg-config --exists sdl3 2> /dev/null; then $(MAKE) -s $(B)/arcade_sdl_test && $(B)/arcade_sdl_test; else echo "arcade_sdl_test: skipped (no SDL 3)"; fi
 	@if pkg-config --exists sdl2 2> /dev/null; then $(MAKE) -s $(B)/arcade_sdl2_test && $(B)/arcade_sdl2_test; else echo "arcade_sdl2_test: skipped (no SDL 2)"; fi

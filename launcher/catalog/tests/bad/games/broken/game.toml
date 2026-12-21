@@ -1,0 +1,13 @@
+schema = 1
+id = "wrong"
+title = "Broken"
+released = "97-3"
+developer = []
+board = "cps9"
+genre = "Fighting"
+subgenre = ["vertical", "vertical"]
+players = { max = 1, versus = true, colour = 2 }
+orientation = "vertical"
+status = "beta"
+version_of = "nothing"
+size = 3

@@ -5,6 +5,10 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Catalog entries** (`launcher/catalog/`): a game's catalog entry, `games/<id>/game.toml` (its title, when it came
+  out, who made it, its board, genre, players, screen and controls), the fixed words those may use (`vocab.toml`) and
+  `check_manifest.py`, which a project runs in its checks. Nothing reads the entries yet; they are for the launcher's
+  catalog and filters to come. See `launcher/catalog/README.md`.
 - **Launcher: a collection's games have their earlier saves and settings back** (`src/folders.h` `CollectionGameFolder`,
   `launcher/src/app.cpp`): since the games' folders are kept in the collection's own (bbad448), the ones from before were
   looked for in the wrong place (SDL_GetPrefPath's path ends in a slash) and never moved in, so every game began anew.

@@ -5,6 +5,8 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **A page's commands first** (`MenuPage::commandsFirst`): a page may have its commands above its Speed, Mute and
+  Reset all rows, so a Training mode page's Start is its first row.
 - **Catalog entries** (`launcher/catalog/`): a game's catalog entry, `games/<id>/game.toml` (its title, when it came
   out, who made it, its board, genre, players, screen and controls), the fixed words those may use (`vocab.toml`) and
   `check_manifest.py`, which a project runs in its checks. Nothing reads the entries yet; they are for the launcher's

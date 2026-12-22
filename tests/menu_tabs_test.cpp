@@ -183,6 +183,25 @@ int main() {
         CHECK(g_values[0] == 1);
     }
     {
+        // A page's commands first (MenuPage::commandsFirst): Training's Begin above Reset all and Speed
+        g_values = {{4, 1}};
+        MenuConfig c = Config();
+        for (MenuPage &page : c.pages) {
+            if (page.name == layout::kTraining) {
+                page.rows.push_back(MenuRow::Speed);
+                page.commandsFirst = true;
+            }
+        }
+        Menu menu;
+        menu.Configure(c);
+        menu.Open();
+        Press(menu, {kMenuTabNext, kMenuTabNext}); // (Training: Begin, Reset all, Speed, Refills, Dummy)
+        CHECK(Press(menu, {kMenuConfirm}).kind == Menu::Chosen::Command);
+        menu.Open();
+        Press(menu, {kMenuDown, kMenuConfirm}); // (Reset all)
+        CHECK(g_values[4] == 0);
+    }
+    {
         // The Game tab: the port's rows, a page no tab has, and Reset all options, which asks first
         g_values = {{1, 1}, {7, 1}};
         Menu menu;

@@ -10,6 +10,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
   Right along the tabs (Tabs layout), or Up from the top of the sidebar or a page (Sidebar layout, whose Close the
   launcher button at the foot is gone). Right from inside a page never lands on it. In a narrow window the tabs sit closer
   together, so that they end before it.
+- **Launcher: two of a collection's games may share a program** (`CollectionGame::exe`), one started with other arguments (a
+  mod that is only features of its game, say): the one with no file of its own is given the other's as the launcher
+  opens, if its own check takes it.
 - **A page's commands first** (`MenuPage::commandsFirst`): a page may have its commands above its Speed, Mute and
   Reset all rows, so a Training mode page's Start is its first row.
 - **Catalog entries** (`launcher/catalog/`): a game's catalog entry, `games/<id>/game.toml` (its title, when it came

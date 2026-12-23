@@ -5,6 +5,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **The frame time graph** (`src/frame_time.h`): how long this machine works on each frame, as bars against the time the
+  game's own screen gives one, green through yellow to red at the line where frames begin to drop. The bars, the words
+  and the whole panel, drawn on a port's own pixels; the port measures the time. See `docs/USING.md`.
 - **Launcher: a red close button at the top right, always**: it was there only while the window said it was full screen,
   which it does not in Steam's game mode, so a player with a gamepad alone could not close the launcher. With a gamepad:
   Right along the tabs (Tabs layout), or Up from the top of the sidebar or a page (Sidebar layout, whose Close the

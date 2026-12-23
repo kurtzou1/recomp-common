@@ -5,6 +5,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **The frame time graph** (`src/frame_time.h`): how long this machine works on each frame, as bars against the time the
+  game's own screen gives one, green through yellow to red at the line where frames begin to drop. The bars, the words
+  and the whole panel, drawn on a port's own pixels; the port measures the time. See `docs/USING.md`.
 - **A page's commands first** (`MenuPage::commandsFirst`): a page may have its commands above its Speed, Mute and
   Reset all rows, so a Training mode page's Start is its first row.
 - **Catalog entries** (`launcher/catalog/`): a game's catalog entry, `games/<id>/game.toml` (its title, when it came

@@ -5,6 +5,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- Opening a game directly can now start its launcher with `--play-or-setup` (`start_launcher.h`). It plays with
+  the saved file and settings or opens setup for that game if the file is missing or unusable.
+
 - **The sticks can be given to any action** (`src/pad_input.h`, `bindings.h`, `button_panel.h`): each way of the right
   stick, and of the left one, on the launcher's Controllers page and in the game's Set up buttons, where before the right
   stick was not heard at all. In `settings.ini` as `-righty` (up), `+rightx` (right) and so on. A way of the left stick

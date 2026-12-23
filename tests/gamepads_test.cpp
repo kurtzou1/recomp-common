@@ -4,10 +4,13 @@
 // as an arcade stick in DirectInput mode is, becomes a gamepad with the generic DirectInput layout; one with too few
 // inputs stays a joystick.
 #include "gamepads.h"
+#include "../launcher/src/bindings.h"
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cstdio>
+#include <fstream>
 #include <cstdlib>
 #include <string>
 
@@ -76,6 +79,69 @@ static void TestCorrected() {
     SDL_DetachVirtualJoystick(id);
 }
 
+// A stick's ways as a game reads them, and a layout the launcher saved read by a game from the launcher's folder
+static void TestSticks() {
+    namespace fs = std::filesystem;
+    const SDL_JoystickID id = Attach("Two sticks", 13, 6, 1);
+    CHECK(id);
+    char guid[33];
+    SDL_GUIDToString(SDL_GetJoystickGUIDForID(id), guid, sizeof(guid));
+    CHECK(SDL_AddGamepadMapping((std::string(guid) + ",Two sticks,a:b0,leftx:a0,lefty:a1,rightx:a2,righty:a3,").c_str()) >= 0);
+    SDL_Gamepad *pad = SDL_OpenGamepad(id);
+    CHECK(pad);
+    SDL_Joystick *joy = SDL_GetGamepadJoystick(pad);
+    auto push = [&](int axis, int value) {
+        SDL_SetJoystickVirtualAxis(joy, axis, static_cast<Sint16>(value));
+        SDL_UpdateJoysticks();
+    };
+    static const recomp::BindAction actions[] = {{"up", "Up", {}, {}}, {"down", "Down", {}, {}}, {"left", "Left", {}, {}}, {"right", "Right", {}, {}}};
+    const recomp::BindTable table{actions, 4, 1};
+    recomp::Bindings b = recomp::DefaultBindings(table);
+    recomp::ApplyBinding(b, table, "gamepad1", "up", "-righty");
+    push(3, -32768);
+    CHECK(recomp::PadInputHeld(pad, b.pad[0][0]) && recomp::ActionHeld(b, table, 0, nullptr, 0, &pad));
+    CHECK(!recomp::LeftStickHeld(pad, b, table, 0).up);
+    push(3, 32767);
+    CHECK(!recomp::PadInputHeld(pad, b.pad[0][0]));
+    push(3, 0);
+    // (the left stick moves with nothing bound; a way given to another direction is that one alone)
+    push(0, -32768);
+    CHECK(recomp::LeftStickHeld(pad, b, table, 0).left);
+    recomp::ApplyBinding(b, table, "gamepad1", "up", "-leftx");
+    CHECK(recomp::PadInputHeld(pad, b.pad[0][0]) && !recomp::LeftStickHeld(pad, b, table, 0).left);
+    // (a stick already pushed is not heard until let go, then once a push)
+    recomp::StickPushes pushes;
+    pushes.Begin();
+    SDL_GamepadAxisEvent e{};
+    e.which = id;
+    auto event = [&](SDL_GamepadAxis axis, int value) {
+        e.axis = static_cast<Uint8>(axis);
+        e.value = static_cast<Sint16>(value);
+        return pushes.Event(e);
+    };
+    CHECK(event(SDL_GAMEPAD_AXIS_LEFTX, -32000) == -1);
+    CHECK(event(SDL_GAMEPAD_AXIS_RIGHTX, 32000) == recomp::StickInput(SDL_GAMEPAD_AXIS_RIGHTX, true)); // (the other stick)
+    CHECK(event(SDL_GAMEPAD_AXIS_LEFTX, 0) == -1);
+    CHECK(event(SDL_GAMEPAD_AXIS_LEFTY, -32768) == recomp::StickInput(SDL_GAMEPAD_AXIS_LEFTY, false));
+    CHECK(event(SDL_GAMEPAD_AXIS_LEFTX, 32000) == -1); // (a diagonal)
+    push(0, 0);
+
+    const fs::path launcher = fs::temp_directory_path() / "gamepads_test_launcher", game = launcher / "Games" / "One";
+    fs::remove_all(launcher);
+    fs::create_directories(game);
+    std::ofstream(launcher / "launcher.ini") << "[launcher]\n";
+    std::ofstream(launcher / recomp::kGamepadMappingsFile)
+        << guid << ",Two sticks,a:b0,leftx:a2,lefty:a3,platform:" << SDL_GetPlatform() << ",\n";
+    const std::vector<fs::path> folders = recomp::GamepadMappingFolders((game / "settings.ini").string());
+    CHECK(std::count(folders.begin(), folders.end(), launcher) == 1 && folders.back() == game);
+    recomp::AddGamepadMappings(folders); // (its count is of controllers new to SDL alone)
+    push(2, 32767);
+    CHECK(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) > 16000 && recomp::LeftStickHeld(pad, b, table, 0).right);
+    fs::remove_all(launcher);
+    SDL_CloseGamepad(pad);
+    SDL_DetachVirtualJoystick(id);
+}
+
 int main() {
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
     CHECK(SDL_Init(SDL_INIT_GAMEPAD));
@@ -104,6 +170,7 @@ int main() {
     CHECK(!SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST));
     SDL_CloseGamepad(pad);
     TestCorrected();
+    TestSticks();
     SDL_Quit();
     printf("gamepads_test: ok\n");
     return 0;

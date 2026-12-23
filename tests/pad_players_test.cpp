@@ -114,26 +114,25 @@ int main() {
         static const BindAction actions[] = {{"up", "Up", {}, {}}, {"down", "Down", {}, {}}, {"left", "Left", {}, {}},
                                              {"right", "Right", {}, {}}, {"lp", "Light punch", {}, {}}};
         const BindTable table{actions, 5, 2};
-        auto push = [](SDL_GamepadAxis axis, int value) {
-            SDL_GamepadAxisEvent e{};
-            e.axis = static_cast<Uint8>(axis);
-            e.value = static_cast<Sint16>(value);
-            return e;
-        };
-        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTY, -32768)), "up"));
-        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTY, 32767)), "down"));
-        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTX, -32768)), "left"));
-        CHECK(!std::strcmp(LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTX, 32767)), "right"));
-        CHECK(!LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFTX, 9000)));        // (not far)
-        CHECK(!LeftStickDirection(push(SDL_GAMEPAD_AXIS_RIGHTY, -32768)));     // (another stick)
-        CHECK(!LeftStickDirection(push(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767))); // (a trigger)
-        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTY, -32768), table, 0) == 1);  // (Up waits, pushed up)
-        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTX, 32767), table, 3) == 1);   // (Right, right)
-        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTX, 32767), table, 0) == -1);  // (Up waits, pushed right)
-        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTY, 32767), table, 4) == -1);  // (a button waits)
-        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_LEFTY, 100), table, 0) == 0);     // (resting)
-        CHECK(LeftStickAnswer(push(SDL_GAMEPAD_AXIS_RIGHTX, 32767), table, 3) == 0);  // (the right stick)
-        CHECK(!DirectionAction(table, 4) && !DirectionAction(table, -1) && !DirectionAction(table, 5));
+        Bindings b = DefaultBindings(table);
+        const int up = StickInput(SDL_GAMEPAD_AXIS_LEFTY, false), right = StickInput(SDL_GAMEPAD_AXIS_LEFTX, true);
+        CHECK(StickMovesAlready(b, table, 0, 0, up) && StickMovesAlready(b, table, 0, 3, right));
+        CHECK(!StickMovesAlready(b, table, 0, 0, right) && !StickMovesAlready(b, table, 0, 4, up)); // (another way, a button)
+        CHECK(!StickMovesAlready(b, table, 0, 0, StickInput(SDL_GAMEPAD_AXIS_RIGHTY, false)));       // (the right stick)
+        b.pad[0][4] = {-1, up}; // (given to something else: it moves that player no more)
+        CHECK(!StickMovesAlready(b, table, 0, 0, up) && StickMovesAlready(b, table, 1, 0, up));
+
+        // (as text, there and back; an axis with no way, or a way of a trigger's, is none of these)
+        for (int input = StickInput(SDL_GAMEPAD_AXIS_LEFTX, false); input <= StickInput(SDL_GAMEPAD_AXIS_RIGHTY, true); input++) {
+            CHECK(IsStickInput(input) && (PadFromText(PadText({-1, input})) == PadInput{-1, input}));
+        }
+        CHECK(PadText({-1, StickInput(SDL_GAMEPAD_AXIS_RIGHTY, false)}) == "-righty");
+        CHECK(PadText({-1, StickInput(SDL_GAMEPAD_AXIS_RIGHTX, true)}) == "+rightx");
+        CHECK(PadText({-1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER}) == "lefttrigger" && PadText({}) == "none");
+        CHECK((PadFromText("righttrigger") == PadInput{-1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER}));
+        CHECK(PadFromText("righty") == PadInput{} && PadFromText("none") == PadInput{} && PadFromText("-") == PadInput{});
+        ApplyBinding(b, table, "gamepad1", "up", "-righty");
+        CHECK((b.pad[0][0] == PadInput{-1, StickInput(SDL_GAMEPAD_AXIS_RIGHTY, false)}));
     }
 
     return failures == 0 ? 0 : 1;

@@ -150,6 +150,28 @@ static void TestOther() {
     CHECK(recomp::BuildPadMapping("03", "S", "Windows", in, both).find("leftx") == std::string::npos);
 }
 
+// The sticks the controller had, which no step asks for, are in the new mapping too
+static void TestSticksKept() {
+    recomp::RawPadInput in[recomp::kPadStepCount];
+    recomp::PadOther other;
+    other.before = "03,S,a:b0,leftx:a0,lefty:a1,lefttrigger:a4,rightx:a2,righty:a3,platform:macOS,";
+    const int way[] = {1, 4, 8, 2};
+    for (int i = 0; i < 4; i++) {
+        in[i] = {recomp::RawPadInput::Hat, 0, way[i], false};
+    }
+    const std::string dpad = "03,S,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2", end = ",platform:macOS,";
+    CHECK(recomp::BuildPadMapping("03", "S", "macOS", in, other) == dpad + ",leftx:a0,rightx:a2,lefty:a1,righty:a3" + end);
+    // (an axis pressed for a button is that button's alone)
+    in[4] = {recomp::RawPadInput::Axis, 3, 1, false};
+    CHECK(recomp::BuildPadMapping("03", "S", "macOS", in, other) == dpad + ",a:+a3,leftx:a0,rightx:a2,lefty:a1" + end);
+    in[4] = recomp::RawPadInput();
+    // (the directions pressed on the right stick: it is the left one now, and the left one is the right)
+    for (int i = 0; i < 4; i++) {
+        in[i] = {recomp::RawPadInput::Axis, i < 2 ? 3 : 2, i % 2 ? 1 : -1, false};
+    }
+    CHECK(recomp::BuildPadMapping("03", "S", "macOS", in, other) == "03,S,lefty:a3,leftx:a2,rightx:a0,righty:a1" + end);
+}
+
 static void TestFalseRest() {
     // (a lever said to rest at its far end, either way round)
     for (const int up : {-32768, 32767}) {
@@ -309,6 +331,7 @@ int main() {
     TestFile();
     TestCapture();
     TestOther();
+    TestSticksKept();
     TestFalseRest();
     TestRestPutRight();
     TestVirtual();

@@ -5,6 +5,17 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **The sticks can be given to any action** (`src/pad_input.h`, `bindings.h`, `button_panel.h`): each way of the right
+  stick, and of the left one, on the launcher's Controllers page and in the game's Set up buttons, where before the right
+  stick was not heard at all. In `settings.ini` as `-righty` (up), `+rightx` (right) and so on. A way of the left stick
+  given to something does that alone; the rest of it still moves, so a stick can be turned a quarter for a screen held
+  upright. A port reads its bindings with `PadInputHeld` and its left stick with `LeftStickHeld`: a stick's way is not a
+  number `SDL_GetGamepadAxis` knows. `LeftStickAnswer` and `LeftStickDirection` are gone (`StickPushes`,
+  `StickMovesAlready`).
+- **Launcher: Set up buttons keeps the controller's sticks**: a layout it saved had no right stick. One pressed for the
+  directions changes places with the left. That the left stick already moves a direction is said in its row.
+- **`GamepadMappingFolders`** (`gamepads.h`): the folders a game gives `AddGamepadMappings`, the launcher's among them. A
+  game that doesn't call them plays a controller set up in the launcher as if it had not been.
 - **The frame time graph** (`src/frame_time.h`): how long this machine works on each frame, as bars against the time the
   game's own screen gives one, green through yellow to red at the line where frames begin to drop. The bars, the words
   and the whole panel, drawn on a port's own pixels; the port measures the time. See `docs/USING.md`.

@@ -474,7 +474,7 @@ picture per page and shows nothing. With `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIV
 needs no display at all, and two runs give the same bytes, so a port can compare before and after.
 `--screenshot PREFIX --press KEYS` presses keys one after another and then writes one picture,
 `PREFIX.png`: `u d l r` are the arrow keys, `e` Enter, `s` Space, `x` Esc; `U D L R A B [ ]` are the
-d-pad, A, B and the shoulder buttons of a gamepad that exists only in the program; a digit shows that
+d-pad, A, B and the shoulder buttons of a gamepad that exists only in the program, `^ v < >` its right stick; a digit shows that
 page; `.` waits; `@X,Y;` moves the mouse to that place in the window, and `(` and `)` press and let
 go of its left button (a drag: `@100,288;(@100,350;@100,406;)`).
 

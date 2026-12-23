@@ -136,9 +136,6 @@ int main(int argc, char **argv) {
     Write(folder, "2-up", setup, 0);
     Press(setup, stick, SDL_GAMEPAD_BUTTON_DPAD_UP);   // Up
     Press(setup, stick, SDL_GAMEPAD_BUTTON_DPAD_DOWN); // Down
-    setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_LEFTY, -30000)); // (the stick the wrong way: nothing)
-    CHECK(setup.Steps()[static_cast<size_t>(setup.Step())].place == PanelPlace::Left);
-    setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_LEFTY, 0));
     setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_LEFTX, -30000)); // Left: the stick, kept as it was
     setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_LEFTX, -31000)); // (still pushed: once)
     CHECK(setup.Steps()[static_cast<size_t>(setup.Step())].place == PanelPlace::Right);
@@ -181,6 +178,65 @@ int main(int argc, char **argv) {
     CHECK(b.pad[1][kLeft] == (recomp::PadInput{SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1})); // (the stick: as it was)
     CHECK(b.pad[0][kLp] == (recomp::PadInput{SDL_GAMEPAD_BUTTON_WEST, -1})); // (player 1's: as it was)
     CHECK(changed.size() == 6); // LP MP HP MK HK ppp (LK, Start and Coin as they were)
+
+    // The sticks: the right one, pushed in Pick to choose the controller, for the directions, each once a push; a
+    // diagonal's other axis is not the next one's
+    {
+        const auto right = [](bool vertical, bool positive) {
+            return recomp::PadInput{-1, recomp::StickInput(vertical ? SDL_GAMEPAD_AXIS_RIGHTY : SDL_GAMEPAD_AXIS_RIGHTX, positive)};
+        };
+        const auto left = [](bool vertical, bool positive) {
+            return recomp::PadInput{-1, recomp::StickInput(vertical ? SDL_GAMEPAD_AXIS_LEFTY : SDL_GAMEPAD_AXIS_LEFTX, positive)};
+        };
+        const auto push = [&](int axis, int value) {
+            setup.Event(Trigger(stick, axis, value));
+            setup.Event(Trigger(stick, axis, 0));
+        };
+        recomp::Bindings kept = b;
+        setup.Start(Steps(), 2, playerOf, current);
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTY, -30000));
+        CHECK(setup.stage() == ButtonSetup::Stage::Buttons && setup.Player() == 1 && setup.Step() == 0);
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTY, -31000));
+        CHECK(setup.Step() == 0);
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTY, 0));
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTY, -30000)); // Up
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTX, 30000));  // (a diagonal)
+        CHECK(setup.Step() == 1);
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTX, 0));
+        setup.Event(Trigger(stick, SDL_GAMEPAD_AXIS_RIGHTY, 0));
+        push(SDL_GAMEPAD_AXIS_RIGHTY, 30000);  // Down
+        push(SDL_GAMEPAD_AXIS_RIGHTX, -30000); // Left
+        push(SDL_GAMEPAD_AXIS_RIGHTX, 30000);  // Right
+        CHECK(setup.Steps()[static_cast<size_t>(setup.Step())].action == kLp);
+        recomp::sdl::ApplyButtonSetup(b, table, 1, true, setup.Given());
+        CHECK(b.pad[1][kUp] == right(true, false) && b.pad[1][kDown] == right(true, true));
+        CHECK(b.pad[1][kLeft] == right(false, false) && b.pad[1][kRight] == right(false, true));
+        // The left one a quarter turned (a screen held upright): each way the direction it was pushed for
+        setup.Start(Steps(), 2, playerOf, current);
+        push(SDL_GAMEPAD_AXIS_LEFTX, -30000); // (picks it)
+        push(SDL_GAMEPAD_AXIS_LEFTX, -30000); // Up
+        push(SDL_GAMEPAD_AXIS_LEFTX, 30000);  // Down
+        push(SDL_GAMEPAD_AXIS_LEFTY, 30000);  // Left
+        push(SDL_GAMEPAD_AXIS_LEFTY, -30000); // Right
+        CHECK(setup.Steps()[static_cast<size_t>(setup.Step())].action == kLp);
+        recomp::sdl::ApplyButtonSetup(b, table, 1, true, setup.Given());
+        CHECK(b.pad[1][kUp] == left(false, false) && b.pad[1][kDown] == left(false, true));
+        CHECK(b.pad[1][kLeft] == left(true, true) && b.pad[1][kRight] == left(true, false));
+        // ... and back: each its own way again
+        setup.Start(Steps(), 2, playerOf, current);
+        push(SDL_GAMEPAD_AXIS_LEFTX, -30000);
+        push(SDL_GAMEPAD_AXIS_LEFTY, -30000);
+        push(SDL_GAMEPAD_AXIS_LEFTY, 30000);
+        push(SDL_GAMEPAD_AXIS_LEFTX, -30000);
+        push(SDL_GAMEPAD_AXIS_LEFTX, 30000);
+        CHECK(setup.Steps()[static_cast<size_t>(setup.Step())].action == kLp);
+        recomp::sdl::ApplyButtonSetup(b, table, 1, true, setup.Given());
+        for (int way = 0; way < 4; way++) { // (its own way, or nothing, which leaves the stick to move it)
+            const recomp::PadInput own = left(way < 2, way % 2 == 1);
+            CHECK(b.pad[1][kUp + way] == own || (b.pad[1][kUp + way] == recomp::PadInput{} && !recomp::PlayerHasInput(b, table, 1, own)));
+        }
+        b = kept;
+    }
 
     // Guide leaves with nothing changed; so does Esc
     setup.Start(Steps(), 2, playerOf, current);

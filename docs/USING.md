@@ -311,7 +311,8 @@ high as the slowest of them took against the time the game's own screen gives a 
 red. Call `Frame(workMs, frameMs, gapMs)` once a frame shown, with the port's own work (the frames run, run-ahead's too,
 and the drawing; never the wait for the screen or for the frame's turn) and the game's own frame time, not a round 16.7;
 `gapMs`, the time since the last frame shown, marks the frames that came late although the work was in time (a slow
-graphics chip). `Frame(0, ...)` in the pause and the menu. `DrawPanel` draws it all, `Draw` and `Words` its parts.
+graphics chip). `Frame(0, ...)` in the pause and the menu. `DrawPanel` draws it all for the side of the
+picture, `DrawSmall` a small one for its corner, `Draw` and `Words` the parts.
 
 ## Settings: the rules a launcher and its game share
 

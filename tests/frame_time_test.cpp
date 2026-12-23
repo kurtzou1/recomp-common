@@ -79,6 +79,18 @@ int main(int argc, char **argv) {
     g.DrawPanel(pixels.data(), kW, kH, -20, 30, 156);
     g.DrawPanel(pixels.data(), kW, kH, 0, 0, 10);
 
+    // the small one: in its own box and nowhere else
+    pixels.assign(pixels.size(), 0xFF123456u);
+    g.DrawSmall({pixels.data(), kW, kH}, 10, 5);
+    bool inside = true;
+    for (int y = 0; y < kH; y++) {
+        for (int x = 0; x < kW; x++) {
+            const bool in = x >= 10 && x < 10 + FrameTimeGraph::kSmallWidth && y >= 5 && y < 5 + FrameTimeGraph::kSmallHeight;
+            inside = inside && (in != (pixels[static_cast<size_t>(y) * kW + static_cast<size_t>(x)] == 0xFF123456u));
+        }
+    }
+    CHECK(inside);
+
     if (argc > 1) {
         // (a run that starts easy, gets heavy, goes over, and drops two frames of the graphics chip's)
         g.Clear();
@@ -86,9 +98,10 @@ int main(int argc, char **argv) {
             const double heavy = i < 400 ? 0 : i < 900 ? (i - 400) / 500.0 * 11 : 3;
             g.Frame(4.5 + heavy + (i * 7919 % 97) / 40.0 + (i % 331 == 0 ? 3 : 0), kFrame, i == 1000 || i == 1100 ? 34 : 16.7);
         }
-        constexpr int kScale = 6, kPw = 160, kPh = FrameTimeGraph::kPanelHeight + 4;
+        constexpr int kScale = 6, kPw = 160 + FrameTimeGraph::kSmallWidth + 4, kPh = FrameTimeGraph::kPanelHeight + 4;
         std::vector<uint32_t> panel(static_cast<size_t>(kPw) * kPh, 0xFF000000u);
         g.DrawPanel(panel.data(), kPw, kPh, 2, 2, 156);
+        g.DrawSmall({panel.data(), kPw, kPh}, 162, 2);
         if (FILE *file = fopen(argv[1], "wb")) {
             fprintf(file, "P6 %d %d 255\n", kPw * kScale, kPh * kScale);
             for (int y = 0; y < kPh * kScale; y++) {

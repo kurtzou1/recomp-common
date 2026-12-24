@@ -5,6 +5,11 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Launcher: Big Picture no longer flashes on Windows** (`launcher/src/preview.cpp`): the live picture's program opened a
+  console window that took the launcher's place in front, so the launcher ended it, came back in front and started it
+  again, about nine times a second, the task bar coming up with it. It is now started with no console; the same for Tools'
+  Videos for Big Picture.
+- **Launcher: Big Picture's live picture for a game never played**: it did not start, for want of the game's folder.
 - Opening a game directly can now start its launcher with `--play-or-setup` (`start_launcher.h`). It plays with
   the saved file and settings or opens setup for that game if the file is missing or unusable.
 

@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of recomp-common: https://github.com/tmcleroy/recomp-common
 // The menu's SDL controls (menu_sdl.h): its keys, and the mouse's events made into the picture's places.
 #include "hotkey.h"
+#include "menu_layout.h"
 #include "menu_sdl.h"
+#include "menu_theme.h"
 
 #include <cmath>
 #include <cstdio>
@@ -151,6 +153,49 @@ int main() {
         key.key.scancode = SDL_SCANCODE_BACKSPACE;
         changed = false;
         CHECK(sdl::HotkeyListen(key, m, mine, ids, taken, changed) && changed && mine.Of("run_ahead").Empty());
+    }
+    {
+        // The colour wheel's keys, through MouseEvent (which every port gives its events): typed there, passed over elsewhere
+        MenuConfig c;
+        c.features = {{layout::kGame, "Free play", "Start works without a coin."}};
+        layout::Tabbed(c, {});
+        theme::Offer({}, {});
+        Menu m;
+        m.Configure(c);
+        m.Open();
+        SDL_Event key{};
+        const sdl::MenuPlace place{0, 0, 640, 480, 640, 480, 0};
+        Menu::Chosen chosen;
+        const auto down = [&](SDL_Scancode code, SDL_Keycode sym, SDL_Keymod mod = SDL_KMOD_NONE) {
+            key.type = SDL_EVENT_KEY_DOWN;
+            key.key.scancode = code;
+            key.key.key = sym;
+            key.key.mod = mod;
+            return sdl::MouseEvent(key, nullptr, place, m, chosen);
+        };
+        CHECK(!down(SDL_SCANCODE_5, SDLK_5)); // (no wheel: the game's coin key)
+        for (unsigned press : {kMenuUp, kMenuUp, kMenuRight, kMenuRight, kMenuRight, kMenuRight, kMenuRight, kMenuConfirm, kMenuDown, kMenuConfirm}) {
+            m.Buttons(press);
+        }
+        CHECK(m.ColourOpen());
+        CHECK(down(SDL_SCANCODE_2, SDLK_2) && down(SDL_SCANCODE_0, SDLK_0) && down(SDL_SCANCODE_KP_0, SDLK_KP_0));
+        CHECK(theme::Now()[theme::kAccent].r == 200);
+        CHECK(down(SDL_SCANCODE_9, SDLK_9) && down(SDL_SCANCODE_COMMA, SDLK_COMMA) && down(SDL_SCANCODE_1, SDLK_AMPERSAND)); // (a French 1)
+        CHECK(theme::Now()[theme::kAccent].g == 9 && theme::Now()[theme::kAccent].b == 1);
+        CHECK(down(SDL_SCANCODE_3, SDLK_3, SDL_KMOD_LSHIFT)); // (#)
+        for (const SDL_Keycode sym : {SDLK_F, SDLK_F, SDLK_E, SDLK_A, SDLK_B, SDLK_C}) {
+            CHECK(down(SDL_SCANCODE_F, sym));
+        }
+        CHECK(theme::Hex(theme::Now()[theme::kAccent]) == "#FFEABC");
+        CHECK(!down(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE) && !down(SDL_SCANCODE_UP, SDLK_UP) && !down(SDL_SCANCODE_RETURN, SDLK_RETURN));
+        SDL_Event drop{};
+        drop.type = SDL_EVENT_DROP_FILE;
+        drop.drop.data = "song.mp3";
+        CHECK(!sdl::MouseEvent(drop, nullptr, place, m, chosen)); // (another file: the port's)
+        drop.drop.data = "Theme.JSON";
+        CHECK(sdl::MouseEvent(drop, nullptr, place, m, chosen) && m.IsOpen());
+        m.Close();
+        CHECK(!sdl::MouseEvent(drop, nullptr, place, m, chosen));
     }
     puts("menu_sdl_test: all as it should be");
     return 0;

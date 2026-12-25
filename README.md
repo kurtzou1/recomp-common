@@ -48,6 +48,8 @@ To play a game, download a port; this repository is for people making ports.
   Display, Sound, Online, Training, Modes, Stage, Cheats, Capture), the shoulder buttons or Q/E changing tab, X putting
   an option back to its default, and the mouse on everything. Two looks: one for a window, and one drawn at the board's
   own resolution for a CRT.
+- **The player's colours**: a cog in the tabbed menu's top row opens eight themes and every colour of the menu, set on a
+  colour wheel or typed as RGB or hex. Themes export as JSON files that any port with this menu can import.
 - **In the player's language**: English, Brazilian Portuguese, Spanish or Korean, chosen in the launcher (or the system's), in
   the menu and the launcher alike (`i18n.h`). A port adds tables for its own words; a text no table has stays in
   English. The menu font supports accented letters and Hangul.
@@ -165,6 +167,7 @@ expected to follow (what opens the menu, what "Quit game" means, the order of th
 | `src/settings.h`, `settings.cpp` | The settings file and the rules for features: presets, values, choices. |
 | `src/settings_c.h`, `settings_c.cpp` | The same rules for hosts written in C. |
 | `src/scene_page.h` | A game's saved scenes, listed, and one opened in the scene viewer: its page written with the scene inside. |
+| `src/menu_theme.h`, `menu_theme_file.h` | The menu's colours: the themes, the player's own, and the JSON files they are exported to and imported from. |
 | `src/folders.h` | Where the player's things are: the folder a download was unpacked to, and portable mode. |
 | `src/own_shaders.h` | The player's own shader presets: one shared folder for every game, the presets found in it, the choice kept by name. |
 | `src/shader_params.h` | A shader preset's parameters as the in-game menu's Shader settings page: each one's values, kept for each preset. |

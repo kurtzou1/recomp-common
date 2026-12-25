@@ -4,14 +4,16 @@
 // A host with no game: sets the menu up as a port would, presses the buttons named on the command line and
 // writes the picture as a PPM file. Shows everything a real host does except showing the picture in a window.
 //
-//   shot OUT.ppm [KEYS] [WIDTHxHEIGHT] [tabs|crt]
+//   shot OUT.ppm [KEYS] [WIDTHxHEIGHT] [tabs|crt] [THEME]
 //     KEYS: u d l r (the directions), a (confirm), b (back), q e (the tab before, after), x (default), h (hotkey)
+//     THEME: the menu's colours, by id (menu_theme.h: ember, paper..; none given: Standard); "none": no cog
 //     tabs: the tabbed menu (layout::Tabbed) in its window look; crt: in its CRT look (compact)
 //   shot menu.ppm dddda 896x672
 //   shot tabs.ppm e 1152x672 tabs
 #include "i18n.h"
 #include "menu.h"
 #include "menu_layout.h"
+#include "menu_theme.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -148,6 +150,15 @@ int main(int argc, char **argv) {
     Menu menu;
     if (look == "tabs" || look == "crt") {
         g_values = {{0, 1}, {1, 1}, {3, 1}, {5, 2}, {6, 1}, {10, 1}};
+        // (the cog; a port keeps the choice in a file: menu_theme_file.h's KeepTheme)
+        theme::Choice colours;
+        colours.id = argc > 5 ? argv[5] : theme::kStandard;
+        theme::Files files; // (here only so that their rows are shown)
+        files.write = [](const std::string &name, const theme::Colours &) { return name + ".json"; };
+        files.open = [] { return true; };
+        if (colours.id != "none") {
+            theme::Offer(colours, files);
+        }
         menu.Configure(TabbedConfig());
         menu.SetCompact(look == "crt");
     } else {

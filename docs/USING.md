@@ -168,6 +168,22 @@ it is said above its rows. With two pages or more, each tab's page is under a he
 `sdl::MenuIconOf(kIconPng, kIconPngSize)` makes it from the port's PNG. It is left out where the row is at its
 tightest. Making and wiring the icon everywhere: docs/ICONS.md.
 
+#### Colours
+
+`KeepTheme(settingsPath, recomp::sdl::OpenFolder)` (`menu_theme_file.h`), once, when the port knows its settings file and
+before the menu is configured, puts a cog beside Resume. It opens the menu's colours in the tab's place: the themes, Export
+theme, Open themes folder, and every colour the menu has, each on a colour wheel with boxes for its red, green, blue and
+hex number. The choice is for the whole program: every `Menu` in it, and "Set up buttons", have it. Without the call there
+is no cog and the menu has its standard colours. An empty `settingsPath` (a check) keeps nothing.
+
+- The choice is in `menu_theme.ini` and the player's themes in `menu_themes/`, beside `launcher.ini` when a launcher
+  started the game (one choice for every game of a collection), else beside `settings.ini`.
+- A theme's file is JSON: `"format": "recomp-menu-theme"`, `"version": 1`, a `name`, and `colors`, each `"#RRGGBB"`, by the
+  keys in `menu_theme.h`'s `kRoleInfo`. `accent`, `background` and `text` are enough: the rest are mixed from them.
+- `sdl::MouseEvent` handles the wheel's typing, dragging and a `.json` dropped on the menu, so give it **every** event while
+  the menu is open, before the port's own keys, and pass over an event it returns true for. A host without SDL 3 calls
+  `Menu::TypeKey`, `TypeColour`, `TakeTheme` and `MenuMouse::Drag` itself.
+
 #### Hotkeys
 
 A player can give any option a key or a gamepad button, which steps it while playing: Run-ahead through its frames,

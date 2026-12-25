@@ -5,6 +5,11 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **The tabbed menu's colours are the player's** (`src/menu_theme.h`, `menu_theme_file.h`, new): a cog beside Resume opens
+  eight themes and every colour of the menu, each set on a colour wheel or typed as red, green and blue or hex. Themes are
+  written as JSON files that work in every port with this menu; one is imported by putting it in the `menu_themes` folder or
+  dropping it on the menu. A port calls `KeepTheme(settingsPath, sdl::OpenFolder)` once; without that call there is no cog
+  and the menu is as it was. `sdl::MouseEvent` now also takes the keys typed on the wheel, and `MenuMouse` has `Drag`.
 - **Text over the game in four sizes** (`src/overlay_text.h`, new): Small (5x7), Medium (the same in bold), Large and Extra
   large, each letter outlined, for a port's names, readings and notices. Every dot is a whole pixel, so it reads on a CRT.
 - **The small frame time graph's words are 5x7 letters** in place of 3x5: `FrameTimeGraph::kSmallHeight` is 31, was 28.

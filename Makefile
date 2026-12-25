@@ -7,9 +7,10 @@ CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc
 B := build
 
 .PHONY: test example launcher launcher-no-updates launcher-shots audit clean
-test: $(B)/overlay_text_test $(B)/menu_test $(B)/menu_tabs_test $(B)/i18n_test $(B)/c_test $(B)/settings_test $(B)/settings_c_test $(B)/folders_test $(B)/proxy_test $(B)/update_test $(B)/messages_test $(B)/online_test $(B)/covers_test $(B)/layout_test $(B)/curl_args_test $(B)/menu_buttons_test $(B)/menu_buttons_port_test $(B)/own_shaders_test $(B)/own_shaders_test20 $(B)/shader_params_test $(B)/menu_turn_test $(B)/frame_delay_test $(B)/report_test $(B)/archive_test $(B)/scene_page_test $(B)/scene_page_test20 $(B)/idle_cursor_test $(B)/state_slots_test $(B)/frame_time_test
+test: $(B)/overlay_text_test $(B)/menu_test $(B)/menu_tabs_test $(B)/i18n_test $(B)/c_test $(B)/settings_test $(B)/settings_c_test $(B)/folders_test $(B)/proxy_test $(B)/update_test $(B)/messages_test $(B)/online_test $(B)/covers_test $(B)/layout_test $(B)/curl_args_test $(B)/menu_buttons_test $(B)/menu_buttons_port_test $(B)/own_shaders_test $(B)/own_shaders_test20 $(B)/shader_params_test $(B)/menu_turn_test $(B)/frame_delay_test $(B)/report_test $(B)/archive_test $(B)/scene_page_test $(B)/scene_page_test20 $(B)/idle_cursor_test $(B)/state_slots_test $(B)/frame_time_test $(B)/menu_theme_test
 	@$(B)/menu_test
 	@$(B)/menu_tabs_test
+	@$(B)/menu_theme_test
 	@$(B)/i18n_test
 	@$(B)/overlay_text_test
 	@$(B)/c_test
@@ -52,7 +53,7 @@ test: $(B)/overlay_text_test $(B)/menu_test $(B)/menu_tabs_test $(B)/i18n_test $
 	@if pkg-config --exists sdl3 2> /dev/null; then $(MAKE) -s $(B)/button_panel_test && $(B)/button_panel_test; else echo "button_panel_test: skipped (no SDL 3)"; fi
 
 # "Set up buttons" in the game, a panel to press on (src/button_panel.h; needs SDL 3, no gamepad)
-$(B)/button_panel_test: tests/button_panel_test.cpp src/button_panel.h src/menu_look.h src/menu.h src/menu_sdl.h src/text.h src/i18n.h src/pad_input.h launcher/src/bindings.h
+$(B)/button_panel_test: tests/button_panel_test.cpp src/button_panel.h src/menu_look.h src/menu_theme.h src/menu.h src/menu_sdl.h src/text.h src/i18n.h src/pad_input.h launcher/src/bindings.h
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined $$(pkg-config --cflags sdl3) tests/button_panel_test.cpp $$(pkg-config --libs sdl3) -o $@
 # Controllers SDL has no mapping for (src/gamepads.h; needs SDL 3, a virtual joystick)
@@ -125,17 +126,22 @@ $(B)/borderless_sdl2_test: tests/borderless_test.cpp src/borderless.h src/sdl2/s
 	$(CXX) $(CXXFLAGS) -Isrc/sdl2 $$(pkg-config --cflags sdl2) tests/borderless_test.cpp $$(pkg-config --libs sdl2) -o $@
 
 # What a save-state slot holds, beside the state (src/state_slots.h), and the menu's words for it
-$(B)/state_slots_test: tests/state_slots_test.cpp src/state_slots.h src/menu.cpp src/menu.h src/menu_buttons.h src/i18n.h
+$(B)/state_slots_test: tests/state_slots_test.cpp src/state_slots.h src/menu.cpp src/menu.h src/menu_look.h src/menu_theme.h src/menu_buttons.h src/i18n.h
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined tests/state_slots_test.cpp src/menu.cpp -o $@
-$(B)/menu_test: tests/menu_test.cpp src/menu.cpp src/menu.h src/text.h src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc
+$(B)/menu_test: tests/menu_test.cpp src/menu.cpp src/menu.h src/menu_look.h src/menu_theme.h src/text.h src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined tests/menu_test.cpp src/menu.cpp -o $@
 
 # The tabbed menu (menu.h's MenuConfig::tabs, menu_layout.h's Tabbed)
-$(B)/menu_tabs_test: tests/menu_tabs_test.cpp src/menu.cpp src/menu.h src/menu_layout.h src/text.h src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc
+$(B)/menu_tabs_test: tests/menu_tabs_test.cpp src/menu.cpp src/menu.h src/menu_look.h src/menu_theme.h src/menu_layout.h src/text.h src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined tests/menu_tabs_test.cpp src/menu.cpp -o $@
+
+# The menu's colours: the cog, the themes, the file they are kept in (src/menu_theme.h, menu_theme_file.h)
+$(B)/menu_theme_test: tests/menu_theme_test.cpp src/menu.cpp src/menu.h src/menu_look.h src/menu_theme.h src/menu_theme_file.h src/menu_layout.h src/settings.cpp src/settings.h src/text.h src/i18n.h launcher/src/json.h
+	@mkdir -p $(B)
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined tests/menu_theme_test.cpp src/menu.cpp src/settings.cpp -o $@
 
 # curl's arguments, as Windows' own requests read them (launcher/src/winhttp_curl.h)
 $(B)/curl_args_test: tests/curl_args_test.cpp launcher/src/winhttp_curl.h
@@ -167,7 +173,7 @@ $(B)/menu_turn_test: tests/menu_turn_test.cpp src/menu_turn.h src/menu.cpp src/m
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined tests/menu_turn_test.cpp src/menu.cpp -o $@
 
 # The menu's SDL controls (menu_sdl.h; needs SDL 3)
-$(B)/menu_sdl_test: tests/menu_sdl_test.cpp src/hotkey.h src/menu_sdl.h src/menu_turn.h src/menu_buttons.h src/menu.cpp src/menu.h
+$(B)/menu_sdl_test: tests/menu_sdl_test.cpp src/menu_layout.h src/hotkey.h src/menu_sdl.h src/menu_turn.h src/menu_buttons.h src/menu.cpp src/menu.h
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) $$(pkg-config --cflags sdl3) tests/menu_sdl_test.cpp src/menu.cpp $$(pkg-config --libs sdl3) -o $@
 
@@ -241,7 +247,7 @@ $(B)/messages_test: tests/messages_test.cpp launcher/src/messages.cpp launcher/s
 
 # A host with no game: build/shot OUT.ppm [KEYS] [WIDTHxHEIGHT] (examples/shot.cpp)
 example: $(B)/shot
-$(B)/shot: examples/shot.cpp src/menu.cpp src/menu.h src/menu_layout.h src/text.h src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc
+$(B)/shot: examples/shot.cpp src/menu.cpp src/menu.h src/menu_look.h src/menu_theme.h src/menu_layout.h src/text.h src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) examples/shot.cpp src/menu.cpp -o $@
 

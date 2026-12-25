@@ -5,6 +5,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Text over the game in four sizes** (`src/overlay_text.h`, new): Small (5x7), Medium (the same in bold), Large and Extra
+  large, each letter outlined, for a port's names, readings and notices. Every dot is a whole pixel, so it reads on a CRT.
+- **The small frame time graph's words are 5x7 letters** in place of 3x5: `FrameTimeGraph::kSmallHeight` is 31, was 28.
 - **Launcher on Android: a button that adds files to a game's folder** (`FolderChoice::add_button`, `add_folder`,
   `add_detail`): the player picks files and they are copied into that folder of the game's, its custom soundtrack's say,
   in place of a Choose… that did nothing in a port whose activity has no `pickFolder`.

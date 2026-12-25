@@ -304,6 +304,11 @@ ten seconds the rate measured and the frame delay.
 buffer with `Fill` (a blended rectangle) and `Text` (wrapped at spaces to a width), and `TextWidth`
 and `TextLines` to measure. Ports use it for readouts over the picture as well.
 
+`overlay_text.h` (namespace `recomp::overlay`) is for what a port writes over the game, on the game's own picture (240 lines
+or so): four sizes, each letter with a dark outline. `Width` and `LineHeight` measure, `Fitting` gives the largest size that
+fits, `Lines` breaks a line at its spaces, `Draw` draws one. Offer the player the size, Medium first, and draw a match's
+code, which is read out or typed elsewhere, as large as fits.
+
 ## The frame time graph
 
 `frame_time.h` (`recomp::FrameTimeGraph`) shows how close the port is to dropping frames: a bar for each eight frames, as

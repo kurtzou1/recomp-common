@@ -8,6 +8,11 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 - **Text over the game in four sizes** (`src/overlay_text.h`, new): Small (5x7), Medium (the same in bold), Large and Extra
   large, each letter outlined, for a port's names, readings and notices. Every dot is a whole pixel, so it reads on a CRT.
 - **The small frame time graph's words are 5x7 letters** in place of 3x5: `FrameTimeGraph::kSmallHeight` is 31, was 28.
+- **Launcher on Android: a button that adds files to a game's folder** (`FolderChoice::add_button`, `add_folder`,
+  `add_detail`): the player picks files and they are copied into that folder of the game's, its custom soundtrack's say,
+  in place of a Choose… that did nothing in a port whose activity has no `pickFolder`.
+- **The Library's sorts and the Settings tab in Portuguese, Spanish and Korean** (`i18n_*.h`): Series, Last played, Date
+  released and Settings were still in English.
 - **Launcher: Big Picture no longer flashes on Windows** (`launcher/src/preview.cpp`): the live picture's program opened a
   console window that took the launcher's place in front, so the launcher ended it, came back in front and started it
   again, about nine times a second, the task bar coming up with it. It is now started with no console; the same for Tools'

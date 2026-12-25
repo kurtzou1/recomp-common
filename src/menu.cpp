@@ -1635,8 +1635,16 @@ void Menu::DrawWheel(uint32_t *pixels, int width, int height) const {
     canvas.Fill(left, swY, column, swH, look.dim);
     canvas.Fill(left + line, swY + line, column / 2 - line, swH - 2 * line, {m_rgbWas[0], m_rgbWas[1], m_rgbWas[2], 255});
     canvas.Fill(left + column / 2, swY + line, column / 2 - line, swH - 2 * line, now);
-    const std::string hint = crt ? words(i18n::TrFormat("{}: next   {}: done", {Tr(m_config.tabsName), Tr(m_config.backName)}))
-                                 : i18n::TrFormat("{}: next   {}: done   {}: undo", {Tr(m_config.tabsName), Tr(m_config.backName), "X"});
+    // (as much as there is room for: a port's buttons can have long names, "Backspace or B")
+    const std::string next = i18n::TrFormat("{}: next", {Tr(m_config.tabsName)}), done = i18n::TrFormat("{}: done", {Tr(m_config.backName)}),
+                      undo = i18n::TrFormat("{}: undo", {"X"});
+    std::string hint;
+    for (const std::string &one : {next + "   " + done + "   " + undo, next + "   " + done, done + "   " + undo, done}) {
+        hint = words(one);
+        if (type.Width(hint, look.small) <= w - 2 * pad) {
+            break;
+        }
+    }
     type.Draw(x + pad, middle(y + h - foot, foot, look.small), look.small, look.dim, type.Fit(hint, look.small, w - 2 * pad));
     m_place = {cx, cy, radius, left, top, column, step, x, y, w, h};
 }

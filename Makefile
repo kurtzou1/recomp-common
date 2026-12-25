@@ -7,10 +7,11 @@ CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc
 B := build
 
 .PHONY: test example launcher launcher-no-updates launcher-shots audit clean
-test: $(B)/menu_test $(B)/menu_tabs_test $(B)/i18n_test $(B)/c_test $(B)/settings_test $(B)/settings_c_test $(B)/folders_test $(B)/proxy_test $(B)/update_test $(B)/messages_test $(B)/online_test $(B)/covers_test $(B)/layout_test $(B)/curl_args_test $(B)/menu_buttons_test $(B)/menu_buttons_port_test $(B)/own_shaders_test $(B)/own_shaders_test20 $(B)/shader_params_test $(B)/menu_turn_test $(B)/frame_delay_test $(B)/report_test $(B)/archive_test $(B)/scene_page_test $(B)/scene_page_test20 $(B)/idle_cursor_test $(B)/state_slots_test $(B)/frame_time_test
+test: $(B)/overlay_text_test $(B)/menu_test $(B)/menu_tabs_test $(B)/i18n_test $(B)/c_test $(B)/settings_test $(B)/settings_c_test $(B)/folders_test $(B)/proxy_test $(B)/update_test $(B)/messages_test $(B)/online_test $(B)/covers_test $(B)/layout_test $(B)/curl_args_test $(B)/menu_buttons_test $(B)/menu_buttons_port_test $(B)/own_shaders_test $(B)/own_shaders_test20 $(B)/shader_params_test $(B)/menu_turn_test $(B)/frame_delay_test $(B)/report_test $(B)/archive_test $(B)/scene_page_test $(B)/scene_page_test20 $(B)/idle_cursor_test $(B)/state_slots_test $(B)/frame_time_test
 	@$(B)/menu_test
 	@$(B)/menu_tabs_test
 	@$(B)/i18n_test
+	@$(B)/overlay_text_test
 	@$(B)/c_test
 	@$(B)/settings_test
 	@cd $(B) && ./settings_c_test > /dev/null && echo "settings_c_test: all as it should be"
@@ -169,6 +170,11 @@ $(B)/menu_turn_test: tests/menu_turn_test.cpp src/menu_turn.h src/menu.cpp src/m
 $(B)/menu_sdl_test: tests/menu_sdl_test.cpp src/hotkey.h src/menu_sdl.h src/menu_turn.h src/menu_buttons.h src/menu.cpp src/menu.h
 	@mkdir -p $(B)
 	$(CXX) $(CXXFLAGS) $$(pkg-config --cflags sdl3) tests/menu_sdl_test.cpp src/menu.cpp $$(pkg-config --libs sdl3) -o $@
+
+# The text over the game (overlay_text.h)
+$(B)/overlay_text_test: tests/overlay_text_test.cpp src/overlay_text.h src/frame_time.h src/text.h src/hangul.inc
+	@mkdir -p $(B)
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined tests/overlay_text_test.cpp -o $@
 
 # The words in the player's language, and the font's accented letters
 $(B)/i18n_test: tests/i18n_test.cpp src/i18n.h src/i18n_pt_br.h src/i18n_es.h src/i18n_ko.h src/hangul.inc src/text.h

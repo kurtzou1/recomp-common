@@ -173,6 +173,7 @@ expected to follow (what opens the menu, what "Quit game" means, the order of th
 | `src/pad_setup.h` | The launcher's "Set up buttons": a controller's buttons pressed one by one into a mapping line, kept in `gamecontrollerdb.txt` (needs SDL). |
 | `launcher/` | The launcher: `launcher.cmake` (what a port includes), `src/` (`launcher.h` is what a port fills in), `example/`. |
 | `src/text.h` | A 5x7 dot-matrix font on a canvas of 32-bit pixels; usable on its own for a port's readouts. |
+| `src/overlay_text.h` | That font in four sizes with an outline, for what a port writes over the game. |
 | `tools/sync-common.sh` | The script a port keeps to take and check its copy. |
 | `examples/shot.cpp` | A host with no game. |
 | `tests/` | `make test`. |

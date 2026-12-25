@@ -98,8 +98,9 @@ inline constexpr Bold kBold[] = {
     {'&', {0x1C, 0x36, 0x1C, 0x1D, 0x36, 0x36, 0x1D}}, {'"', {0x33, 0x33, 0x12, 0x00, 0x00, 0x00, 0x00}},
 };
 
-// One line, its box's top at y (the letters a pixel under it), each letter outlined
-inline void Draw(const text::Canvas &canvas, float x, float y, Size size, text::Color colour, const std::string &text) {
+// One line, its box's top at y (the letters a pixel under it), each letter outlined. `dot`: how many of the canvas's pixels
+// across one of the letters' is, on a canvas that many times the game's own picture (Width and LineHeight are for 1)
+inline void Draw(const text::Canvas &canvas, float x, float y, Size size, text::Color colour, const std::string &text, int dot = 1) {
     constexpr int kAcross = 18, kDown = 24; // (a letter's dots, with room for its outline)
     const int tall = size == Size::Large || size == Size::ExtraLarge ? 2 : 1, wide = size == Size::ExtraLarge ? 2 : 1;
     for (size_t at = 0, bytes = 0; at < text.size(); at += bytes) {
@@ -149,17 +150,17 @@ inline void Draw(const text::Canvas &canvas, float x, float y, Size size, text::
             }
         }
         const auto on = [&](int col, int row) { return col >= 0 && row >= 0 && col < kAcross && row < kDown && dots[row][col]; };
-        const float left = x - 1, top = y - static_cast<float>(2 * tall);
+        const float d = static_cast<float>(dot), left = x - d, top = y - d * static_cast<float>(2 * tall);
         for (int row = 0; row < kDown; row++) {
             for (int col = 0; col < kAcross; col++) {
                 if (dots[row][col]) {
-                    canvas.Fill(left + static_cast<float>(col), top + static_cast<float>(row), 1, 1, colour);
+                    canvas.Fill(left + d * static_cast<float>(col), top + d * static_cast<float>(row), d, d, colour);
                 } else if (on(col - 1, row) || on(col + 1, row) || on(col, row - 1) || on(col, row + 1) || on(col - 1, row - 1)) {
-                    canvas.Fill(left + static_cast<float>(col), top + static_cast<float>(row), 1, 1, {0, 0, 0, colour.a});
+                    canvas.Fill(left + d * static_cast<float>(col), top + d * static_cast<float>(row), d, d, {0, 0, 0, colour.a});
                 }
             }
         }
-        x += static_cast<float>(hangul ? HangulWidth(size) : CharWidth(size));
+        x += d * static_cast<float>(hangul ? HangulWidth(size) : CharWidth(size));
     }
 }
 

@@ -28,6 +28,14 @@ int main() {
                                     (y >= kTop && y < kTop + LineHeight(size) + 1 && x >= 3 && x < 4 + CharWidth(size)));
             }
             CHECK(inside);
+            // (three pixels a dot: the same picture, three times the size)
+            std::vector<uint32_t> large(kWide * kHigh * 9, 0xFF808080u);
+            Draw({large.data(), kWide * 3, kHigh * 3}, 12, kTop * 3, size, {255, 255, 255, 255}, std::string(1, letter), 3);
+            bool same = true;
+            for (int i = 0; i < kWide * kHigh * 9; i++) {
+                same = same && large[static_cast<size_t>(i)] == px[static_cast<size_t>(i / (kWide * 3) / 3 * kWide + i % (kWide * 3) / 3)];
+            }
+            CHECK(same);
             CHECK(seen.insert({px, letter}).second);
         }
         CHECK(Width("AB", size) == 2 * CharWidth(size) - 1);

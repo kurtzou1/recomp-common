@@ -5,6 +5,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Launcher on Android: a button that adds files to a game's folder** (`FolderChoice::add_button`, `add_folder`,
+  `add_detail`): the player picks files and they are copied into that folder of the game's, its custom soundtrack's say,
+  in place of a Choose… that did nothing in a port whose activity has no `pickFolder`.
 - **Launcher: Big Picture no longer flashes on Windows** (`launcher/src/preview.cpp`): the live picture's program opened a
   console window that took the launcher's place in front, so the launcher ended it, came back in front and started it
   again, about nine times a second, the task bar coming up with it. It is now started with no console; the same for Tools'

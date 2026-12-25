@@ -112,7 +112,7 @@ name its own file with `LAUNCHER_MESSAGES_URL`.
 activity, an SDL activity, loads, and so is each game (`lib<exe>.so`), which runs in a process of its own. What the
 launcher does elsewhere with programs it asks of its activity instead, through JNI: `startGame` and `gameResult`
 (a game's start and how it ended: `src/game_process.cpp`), `importFiles` and `importResult` (the system's picker,
-whose documents are copied into the launcher's folder, `roms/`: Choose… and Add ROM sets…) and `curl` (the online
+whose documents are copied into the launcher's folder, `roms/`: Choose… and Add ROM sets…; or into a game's own: `FolderChoice::add_button`) and `curl` (the online
 requests, from curl's arguments: `src/run_program.cpp`). A game's `--list-features` is asked of its library:
 `char *RecompListFeatures(void)`. The player's folders are in the app's folder on the shared storage, a folder for
 each name. A finger dragged scrolls a page, and Back is Esc. No updates there: the system installs the app.

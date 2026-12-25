@@ -5,6 +5,8 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **The Library's sorts and the Settings tab in Portuguese, Spanish and Korean** (`i18n_*.h`): Series, Last played, Date
+  released and Settings were still in English.
 - **Launcher: Big Picture no longer flashes on Windows** (`launcher/src/preview.cpp`): the live picture's program opened a
   console window that took the launcher's place in front, so the launcher ended it, came back in front and started it
   again, about nine times a second, the task bar coming up with it. It is now started with no console; the same for Tools'

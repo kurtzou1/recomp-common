@@ -5,6 +5,9 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Launcher on Android: a button that adds files to a game's folder** (`FolderChoice::add_button`, `add_folder`,
+  `add_detail`): the player picks files and they are copied into that folder of the game's, its custom soundtrack's say,
+  in place of a Choose… that did nothing in a port whose activity has no `pickFolder`.
 - **The Library's sorts and the Settings tab in Portuguese, Spanish and Korean** (`i18n_*.h`): Series, Last played, Date
   released and Settings were still in English.
 - **Launcher: Big Picture no longer flashes on Windows** (`launcher/src/preview.cpp`): the live picture's program opened a

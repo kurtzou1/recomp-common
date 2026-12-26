@@ -5,6 +5,13 @@ a minor version. A port's copy only changes when it runs `tools/sync-common.sh`.
 
 ## Unreleased
 
+- **Launcher: the ROM check cache kept across updates** (`launcher/src/start_cache.h`, `launcher/src/app.cpp`): the cache
+  was thrown away whenever the launcher's version changed, so the first start after every update re-read and re-hashed
+  every remembered ROM set. Its own file header is now its version (a `v1` cache is read and saved as `v2`), each entry
+  also keeps the port's check version (`Description::check_version`, empty by default) so only a game whose check changed
+  is looked at again, a folder's stamp is taken once a session instead of once for every game that points at it, and a
+  folder chosen with "Look in a folder" is tried after each game's own candidates, so a game in a shared folder
+  remembers its `<set>.zip` rather than the folder (spelunkomp#187).
 - **The tabbed menu's colours are the player's** (`src/menu_theme.h`, `menu_theme_file.h`, new): a cog beside Resume opens
   eight themes and every colour of the menu, each set on a colour wheel or typed as red, green and blue or hex. Themes are
   written as JSON files that work in every port with this menu; one is imported by putting it in the `menu_themes` folder or

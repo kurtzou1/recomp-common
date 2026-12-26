@@ -401,6 +401,7 @@ private:
     struct RomCacheUpdate {
         std::string key;
         std::string path;
+        std::string check_version;
         launcher::FileCheck file;
     };
     std::vector<RomCacheUpdate> rom_cache_pending_;  // (under mutex_)

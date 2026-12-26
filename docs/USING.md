@@ -441,6 +441,7 @@ include(../recomp-common/launcher/launcher.cmake)     # makes the target `launch
 | `original` | Where the original ran, as the Features page says it: "in the arcade", "on the console". |
 | `file_heading`, `file_intro`, `file_empty`, `file_not_set_up`, `file_filter`, `file_key` | The words for the player's game file, the file dialog's filter, and its key in `launcher.ini`. |
 | `check` | Looks at the player's file and says `Good` (the file the port was made from), `Usable` (it may run) or `NotUsable`, with a line for the player. It must only read the file. |
+| `check_version` | Optional: the version of this game's check, any text (`""` by default). The ROM check cache keeps each entry's check version and only reuses an entry whose version matches, so a port that changes what its `check` looks at raises this and only that game's file is looked at again; an update of the launcher keeps every entry. |
 | `check_on_thread` | For a check that reads a large file: the page says "Checking..." meanwhile. |
 | `find_nearby` | Optional: a game file near the program, for a build inside the source tree. |
 | `find_beside` | Optional: where in the folder the download was unpacked to (`recomp::InstallFolder`) the game's file may be, for a release that ships one beside the launcher (a `roms` folder). Looked for when the launcher opens and the game has no usable file; tried in turn with `check`, and only a file it says is usable becomes the game's. Read only, once for each game that has none, on a thread. |

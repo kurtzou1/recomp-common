@@ -981,15 +981,9 @@ App::App(SDL_Window* window, const std::function<void()>& waiting)
     }
     load_order();
     // Load startup caches: feature lists (keyed by binary size+mtime) and ROM check results (keyed by file/folder stamp).
+    // (the ROM cache's version is its own file header, not LAUNCHER_VERSION: an update keeps its entries)
     feature_cache_.load(folder_ / "features-cache.txt");
-    {
-#ifdef LAUNCHER_VERSION
-        const std::string cache_version = LAUNCHER_VERSION;
-#else
-        const std::string cache_version;
-#endif
-        rom_cache_.load(folder_ / "rom-cache.txt", cache_version);
-    }
+    rom_cache_.load(folder_ / "rom-cache.txt");
     // Each game's list of features from its program: served from features-cache.txt on warm launches; uncached
     // binaries are probed in a bounded worker pool (asynchronously after the window opens when interactive, or
     // synchronously for --screenshot). Each unique binary is asked once.
@@ -1131,7 +1125,7 @@ App::App(SDL_Window* window, const std::function<void()>& waiting)
         std::string remembered = one.about->game_page ? read_file(prefs_.get(one.file_section, one.about->file_key)) : std::string();
         if (!remembered.empty()) {
             FileCheck cached;
-            if (rom_cache_.find(rom_cache_key(one), remembered, cached)) {
+            if (rom_cache_.find(rom_cache_key(one), remembered, one.about->check_version, cached)) {
                 use_game_file(which, remembered, true, &cached);
             } else {
                 use_game_file(which, remembered, true);  // (behind the window: games appear as checks finish)
@@ -2271,7 +2265,7 @@ void App::use_game_file(size_t which, const std::string& path, bool starting, co
             std::lock_guard<std::mutex> lock(mutex_);
             one.file = *checked;
         }
-        if (!starting && rom_cache_.put(rom_cache_key(one), path, *checked)) {
+        if (!starting && rom_cache_.put(rom_cache_key(one), path, one.about->check_version, *checked)) {
             rom_cache_dirty_ = true;
             rom_cache_save_at_ = SDL_GetTicks();
         }
@@ -2279,7 +2273,7 @@ void App::use_game_file(size_t which, const std::string& path, bool starting, co
     }
     if (!one.about->check_on_thread && !starting) {
         one.file = one.about->check(path);
-        if (rom_cache_.put(rom_cache_key(one), path, one.file)) {
+        if (rom_cache_.put(rom_cache_key(one), path, one.about->check_version, one.file)) {
             rom_cache_dirty_ = true;
             rom_cache_save_at_ = SDL_GetTicks();
         }
@@ -2287,7 +2281,8 @@ void App::use_game_file(size_t which, const std::string& path, bool starting, co
     }
     one.checking = true;
     const std::string cache_key = rom_cache_key(one);
-    one.checker = std::thread([this, &one, path, starting, cache_key] {
+    const std::string check_version = one.about->check_version;
+    one.checker = std::thread([this, &one, path, starting, cache_key, check_version] {
         // (the launcher's start: every game's set checked behind the window, a few at once, while games appear as they finish)
         if (starting) {
             std::unique_lock<std::mutex> lock(start_gate_);
@@ -2309,7 +2304,7 @@ void App::use_game_file(size_t which, const std::string& path, bool starting, co
         {
             std::lock_guard<std::mutex> lock(mutex_);
             one.file = result;
-            rom_cache_pending_.push_back({cache_key, path, result});
+            rom_cache_pending_.push_back({cache_key, path, check_version, result});
         }
         one.checking = false;
         wake();
@@ -2357,7 +2352,7 @@ void App::adopt_file(size_t which, const std::string& path, const launcher::File
         one.file_path = path;
         one.file = file;
     }
-    if (rom_cache_.put(rom_cache_key(one), path, file)) {
+    if (rom_cache_.put(rom_cache_key(one), path, one.about->check_version, file)) {
         rom_cache_dirty_ = true;
         rom_cache_save_at_ = SDL_GetTicks();
     }
@@ -2393,7 +2388,7 @@ void App::find_in(const std::string& path) {
         std::filesystem::path given = std::filesystem::u8path(path);
         const std::vector<std::filesystem::path> folders = recomp::FoldersWithin(given);
         for (const auto& [which, about] : games) {
-            std::vector<std::filesystem::path> tries = {given};
+            std::vector<std::filesystem::path> tries;
             if (about->candidates && !folders.empty()) {
                 std::vector<std::vector<std::filesystem::path>> each;
                 size_t longest = 0;
@@ -2409,6 +2404,9 @@ void App::find_in(const std::string& path) {
                     }
                 }
             }
+            // (the folder itself last: a game in a shared folder remembers its own <set>.zip, whose stamp is the
+            // file's and whose check opens only that; a folder that is itself a game's is still tried and found)
+            tries.push_back(given);
             for (const std::filesystem::path& one : tries) {
                 if (!std::filesystem::exists(one, error)) {
                     continue;
@@ -2696,7 +2694,7 @@ void App::rom_cache_step(bool force) {
     }
     if (!updates.empty()) {
         for (const RomCacheUpdate& u : updates) {
-            if (rom_cache_.put(u.key, u.path, u.file)) {
+            if (rom_cache_.put(u.key, u.path, u.check_version, u.file)) {
                 rom_cache_dirty_ = true;
                 rom_cache_save_at_ = SDL_GetTicks();
             }

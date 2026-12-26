@@ -6,7 +6,10 @@
 //     size and modification time, so warm launches do not spawn every game program.
 //   - RomCache (rom-cache.txt): each game's last usable FileCheck result, keyed by the ROM path and a fast
 //     metadata stamp (file size + mtime + parent folder mtime, or folder entry count + sizes + mtimes), so warm
-//     launches do not re-hash gigabytes of unchanged ROMs on every open.
+//     launches do not re-hash gigabytes of unchanged ROMs on every open. Its version is the file header (v2; a v1
+//     file is read and saved as v2), not the launcher's release version, so an update keeps the cache. Each entry
+//     also keeps the port's check version (Description::check_version): an entry saved with another version is
+//     looked at again, so a port that changes what its check looks at rechecks only its own games.
 #pragma once
 
 #include <cstdint>
@@ -226,26 +229,32 @@ private:
 
 class RomCache {
 public:
-    void load(const std::filesystem::path& path, const std::string& version) {
+    // The cache's version is the file header, not the launcher's release version, so updating the launcher keeps
+    // the entries. (v1 had a release-version field after the header, read and dropped, and no per-entry check
+    // version; v2 has no release-version field and a check version per entry. Raise the header only when a field
+    // or what a FileCheck says changes.)
+    void load(const std::filesystem::path& path) {
         entries_.clear();
-        version_ = version;
+        stamps_.clear();
         std::ifstream in(path, std::ios::binary);
         if (!in) {
             return;
         }
         std::string header;
-        if (!std::getline(in, header) || header != "v1") {
+        if (!std::getline(in, header) || (header != "v1" && header != "v2")) {
             return;
         }
-        std::string saved_version;
-        if (!detail::read_field(in, saved_version) || saved_version != version_) {
-            return;
+        if (header == "v1") {
+            std::string release_version;
+            if (!detail::read_field(in, release_version)) {
+                return;
+            }
         }
         while (in.peek() != std::char_traits<char>::eof()) {
-            std::string slot_key, rom_path, stamp, res_str, message, ver_idx_str, ver_count_str;
+            std::string slot_key, rom_path, stamp, check_version, res_str, message, ver_idx_str, ver_count_str;
             if (!detail::read_field(in, slot_key) || !detail::read_field(in, rom_path) || !detail::read_field(in, stamp) ||
-                !detail::read_field(in, res_str) || !detail::read_field(in, message) || !detail::read_field(in, ver_idx_str) ||
-                !detail::read_field(in, ver_count_str)) {
+                (header == "v2" && !detail::read_field(in, check_version)) || !detail::read_field(in, res_str) ||
+                !detail::read_field(in, message) || !detail::read_field(in, ver_idx_str) || !detail::read_field(in, ver_count_str)) {
                 break;
             }
             FileCheck check;
@@ -282,13 +291,12 @@ public:
             if (!check.versions.empty() && check.version >= check.versions.size()) {
                 check.version = 0;
             }
-            entries_[std::move(slot_key)] = {std::move(rom_path), std::move(stamp), std::move(check)};
+            entries_[std::move(slot_key)] = {std::move(rom_path), std::move(stamp), std::move(check_version), std::move(check)};
         }
     }
 
     bool save(const std::filesystem::path& path) const {
-        std::string out = "v1\n";
-        detail::write_field(out, version_);
+        std::string out = "v2\n";
         for (const auto& [slot_key, entry] : entries_) {
             if (!entry.check.usable()) {
                 continue;
@@ -296,6 +304,7 @@ public:
             detail::write_field(out, slot_key);
             detail::write_field(out, entry.rom_path);
             detail::write_field(out, entry.stamp);
+            detail::write_field(out, entry.check_version);
             detail::write_field(out, entry.check.result == FileCheck::Result::Good ? "good" : "usable");
             detail::write_field(out, entry.check.message);
             detail::write_field(out, std::to_string(entry.check.version));
@@ -309,12 +318,13 @@ public:
         return detail::write_atomic(path, out);
     }
 
-    bool find(const std::string& slot_key, const std::string& rom_path, FileCheck& out) const {
+    bool find(const std::string& slot_key, const std::string& rom_path, const std::string& check_version, FileCheck& out) const {
         const auto it = entries_.find(slot_key);
-        if (it == entries_.end() || it->second.rom_path != rom_path || !it->second.check.usable()) {
+        if (it == entries_.end() || it->second.rom_path != rom_path || it->second.check_version != check_version ||
+            !it->second.check.usable()) {
             return false;
         }
-        const std::string stamp = rom_stamp(std::filesystem::u8path(rom_path));
+        const std::string stamp = stamp_of(rom_path);
         if (stamp.empty() || stamp != it->second.stamp) {
             return false;
         }
@@ -322,21 +332,22 @@ public:
         return true;
     }
 
-    bool put(const std::string& slot_key, const std::string& rom_path, const FileCheck& check) {
+    bool put(const std::string& slot_key, const std::string& rom_path, const std::string& check_version, const FileCheck& check) {
         if (!check.usable()) {
             return erase(slot_key);
         }
-        const std::string stamp = rom_stamp(std::filesystem::u8path(rom_path));
+        const std::string stamp = stamp_of(rom_path);
         if (stamp.empty()) {
             return false;
         }
         auto it = entries_.find(slot_key);
         if (it != entries_.end() && it->second.rom_path == rom_path && it->second.stamp == stamp &&
-            it->second.check.result == check.result && it->second.check.message == check.message &&
-            it->second.check.version == check.version && it->second.check.versions.size() == check.versions.size()) {
+            it->second.check_version == check_version && it->second.check.result == check.result &&
+            it->second.check.message == check.message && it->second.check.version == check.version &&
+            it->second.check.versions.size() == check.versions.size()) {
             return false;
         }
-        entries_[slot_key] = {rom_path, stamp, check};
+        entries_[slot_key] = {rom_path, stamp, check_version, check};
         return true;
     }
 
@@ -345,13 +356,27 @@ public:
     }
 
 private:
+    // A ROM folder's stamp walks every entry in it: taken once a session, not again for every game that points at
+    // the same folder (the launcher only uses the cache on its main thread, so no lock is needed). Cleared by load.
+    std::string stamp_of(const std::string& rom_path) const {
+        if (const auto it = stamps_.find(rom_path); it != stamps_.end()) {
+            return it->second;
+        }
+        std::string stamp = rom_stamp(std::filesystem::u8path(rom_path));
+        if (!stamp.empty()) {
+            stamps_[rom_path] = stamp;
+        }
+        return stamp;
+    }
+
     struct Entry {
         std::string rom_path;
         std::string stamp;
+        std::string check_version;
         FileCheck check;
     };
-    std::string version_;
     std::map<std::string, Entry> entries_;
+    mutable std::map<std::string, std::string> stamps_;
 };
 
 }  // namespace launcher

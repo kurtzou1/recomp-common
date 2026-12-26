@@ -277,6 +277,11 @@ struct Description {
     // names (elsewhere the file is read where it is, beside its own)
     bool file_many = false;
     std::function<FileCheck(const std::string &path)> check;
+    // Optional: the version of this game's check, as the port gives it (any text; "" by default). The ROM check
+    // cache keeps the version each entry was checked with and only uses an entry whose version matches, so a port
+    // that changes what its check looks at raises this and only that game's file is looked at again; an update of
+    // the launcher keeps every entry. Empty matches entries saved with none (a v1 cache, or a port that never sets it).
+    const char *check_version = "";
     bool check_on_thread = false;             // for a check that reads a large file
     // Optional: whether a feature is offered with the game file chosen (one that only some releases of the game
     // have, say); false leaves it off the Features page (and a collection's game page). `file` is the chosen file
